@@ -83,7 +83,8 @@ winc-nsis/                   # GitHub 仓库根目录，同时就是 Winc 插件
 │   ├── src/
 │   └── ...
 ├── CHANGELOG.md             # 版本更新记录
-├── LICENSE                  # MIT 许可（包含上游 nsis-lsp 版权声明）
+├── LICENSE-MIT              # MIT 许可（包含上游 nsis-lsp 版权声明）
+├── LICENSE-APACHE           # Apache-2.0 许可
 └── README.md
 ```
 
@@ -230,4 +231,4 @@ Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${
 
 ## 许可
 
-本插件与 `lsp/` 源码采用 [MIT](./LICENSE) 许可。`winc-nsis-lsp` 为 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11 的修改版，上游原许可为 MIT OR Apache-2.0，本项目选择 MIT 条款分发，并保留上游版权声明（见 `LICENSE`）。
+本插件与 `lsp/` 源码采用 **MIT OR Apache-2.0** 双许可，可按需选择其中一种：[MIT](./LICENSE-MIT) 或 [Apache-2.0](./LICENSE-APACHE)。`winc-nsis-lsp` 为 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11 的修改版，沿用上游双许可并保留其版权声明。
