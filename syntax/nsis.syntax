@@ -1,0 +1,234 @@
+# NSIS (Nullsoft Scriptable Install System) language definition for Winc.
+#
+# Winc's runtime grammar format (limn): see crates/winc-syntax/languages/README.md
+# in the Winc source tree for the full reference.
+#
+# References used for the NSIS vocabulary and language rules:
+#   - https://nsis.sourceforge.io/Docs/Chapter4.html
+#   - https://nsis.sourceforge.io/Docs/Chapter5.html
+#   - https://github.com/idleberg/tree-sitter-nsis
+#   - https://github.com/idleberg/vscode-nsis
+#   - https://github.com/idleberg/zed-nsis-extension
+
+language nsis
+name NSIS
+extensions nsi nsh bnsi bnsh
+comment line ";"
+comment line "#"
+comment block "/*" "*/"
+name-chars ".-"
+indent-unit "  "
+editor single-quotes backticks
+ignore-case
+
+# ---------------------------------------------------------------------------
+# Compiler / preprocessor commands.  The leading `!` is part of the keyword.
+# ---------------------------------------------------------------------------
+keywords decorator
+  !addincludedir !addplugindir !appendfile !assert !cd !define !delfile !echo
+  !else !endif !error !execute !finalize !getdllversion !gettlbversion !if
+  !ifdef !ifmacrodef !ifmacrondef !ifndef !include !insertmacro !macro
+  !macroend !macroundef !makensis !packhdr !pragma !searchparse !searchreplace
+  !system !tempfile !undef !uninstfinalize !verbose !warning
+
+# ---------------------------------------------------------------------------
+# Structural / declarative commands (installer attributes, pages, sections,
+# functions and compiler flags).
+# ---------------------------------------------------------------------------
+keywords keyword
+  AddBrandingImage AddSize AllowRootDirInstall AllowSkipFiles AutoCloseWindow
+  BGFont BGGradient BrandingText Caption ChangeUI CheckBitmap CompletedText
+  ComponentText CPU CRCCheck DetailsButtonText DirText DirVar DirVerify
+  FileBufSize FileErrorText Function FunctionEnd Icon InstallButtonText
+  InstallColors InstallDir InstallDirRegKey InstProgressFlags InstType
+  LangString LicenseBkColor LicenseData LicenseForceSelection
+  LicenseLangString LicenseText LoadLanguageFile ManifestAppendCustomString
+  ManifestDisableWindowFiltering ManifestDPIAware ManifestDPIAwareness
+  ManifestGdiScaling ManifestLongPathAware ManifestMaxVersionTested
+  ManifestSupportedOS MiscButtonText Name OutFile Page PageCallbacks PageEx
+  PageExEnd PEAddResource PEDllCharacteristics PERemoveResource PESubsysVer
+  RequestExecutionLevel Section SectionEnd SectionGroup SectionGroupEnd
+  SectionIn SectionInstType SetCompress SetCompressionLevel SetCompressor
+  SetCompressorDictSize SetDatablockOptimize SetDateSave SetFont SetOverwrite
+  ShowInstDetails ShowUninstDetails SilentInstall SilentUnInstall SpaceTexts
+  SubCaption Target Unicode UninstallButtonText UninstallCaption
+  UninstallIcon UninstallSubCaption UninstallText UninstPage Var
+  VIAddVersionKey VIFileVersion VIProductVersion WindowIcon XPStyle
+
+# ---------------------------------------------------------------------------
+# Instruction commands (executed by the generated installer), including
+# deprecated commands and compiler commands that are still recognised.
+# ---------------------------------------------------------------------------
+keywords builtin
+  Abort BringToFront Call CallInstDLL ClearErrors CompareDLLVersions
+  CompareFileTimes CopyFiles CreateDirectory CreateFont CreateShortcut
+  Delete DeleteINISec DeleteINIStr DeleteRegKey DeleteRegValue DetailPrint
+  DirShow DisabledBitmap EnableWindow EnabledBitmap EnumRegKey EnumRegValue
+  Exch Exec ExecShell ExecShellWait ExecWait ExpandEnvStrings File FileClose
+  FileOpen FileRead FileReadByte FileReadUTF16LE FileReadWord FileSeek
+  FileWrite FileWriteByte FileWriteUTF16LE FileWriteWord FindClose FindFirst
+  FindNext FindWindow FlushINI GetCurInstType GetCurrentAddress GetDlgItem
+  GetDLLVersion GetDLLVersionLocal GetErrorLevel GetFileTime
+  GetFileTimeLocal GetFullDLLPath GetFullPathName GetFunctionAddress
+  GetInstDirError GetKnownFolderPath GetLabelAddress GetParent GetRegView
+  GetShellVarContext GetTempFileName GetWinampInstPath GetWinVer Goto
+  HideWindow IfAbort IfAltRegView IfErrors IfFileExists IfRebootFlag
+  IfRtlLanguage IfShellVarContextAll IfSilent InitPluginsDir InstTypeGetText
+  InstTypeSetText Int64Cmp Int64CmpU Int64Fmt IntCmp IntCmpU IntFmt IntOp
+  IntPtrCmp IntPtrCmpU IntPtrOp IsWindow LangStringUP LoadAndSetImage
+  LockWindow LogSet LogText MessageBox Nop PackEXEHeader Pop Push Quit
+  ReadEnvStr ReadINIStr ReadMemory ReadRegDWORD ReadRegStr Reboot RegDLL
+  Rename ReserveFile Return RMDir SearchPath SectionDivider SectionGetFlags
+  SectionGetInstTypes SectionGetSize SectionGetText SectionSetFlags
+  SectionSetInstTypes SectionSetSize SectionSetText SendMessage SetAutoClose
+  SetBrandingImage SetCtlColors SetCurInstType SetDetailsPrint SetDetailsView
+  SetErrorLevel SetErrors SetFileAttributes SetOutPath SetPluginUnload
+  SetRebootFlag SetRegView SetShellVarContext SetSilent ShowWindow Sleep
+  StrCmp StrCmpS StrCpy StrLen SubSection SubSectionEnd UninstallExeName
+  UnRegDLL UnsafeStrCpy WriteINIStr WriteRegBin WriteRegDWORD
+  WriteRegExpandStr WriteRegMultiStr WriteRegNone WriteRegStr WriteUninstaller
+
+# ---------------------------------------------------------------------------
+# Common option values and constants (registry roots, file attributes,
+# message box / control IDs, flags and compiler options).
+# ---------------------------------------------------------------------------
+keywords constant
+  true false on off
+  none auto force leave try silent silentlog show hide nevershow solid
+  lzma bzip2 zlib zlib-ng all current both textonly listonly license
+  components directory instfiles uninstconfirm custom ifnewer ifdiff
+  lastused left right top bottom smooth colored windows user admin highest
+  ARCHIVE FILE_ATTRIBUTE_ARCHIVE HIDDEN FILE_ATTRIBUTE_HIDDEN NORMAL
+  FILE_ATTRIBUTE_NORMAL OFFLINE FILE_ATTRIBUTE_OFFLINE READONLY
+  FILE_ATTRIBUTE_READONLY SYSTEM FILE_ATTRIBUTE_SYSTEM TEMPORARY
+  FILE_ATTRIBUTE_TEMPORARY
+  HKCC HKCR HKCR32 HKCR64 HKCU HKCU32 HKCU64 HKDD HKLM HKLM32 HKLM64 HKPD HKU
+  SHCTX SHELL_CONTEXT HKEY_CLASSES_ROOT HKEY_CURRENT_CONFIG HKEY_CURRENT_USER
+  HKEY_DYN_DATA HKEY_LOCAL_MACHINE HKEY_PERFORMANCE_DATA HKEY_USERS
+  IDOK IDCANCEL IDABORT IDRETRY IDIGNORE IDYES IDNO
+  IDD_DIR IDD_INST IDD_INSTFILES IDD_LICENSE IDD_SELCOM IDD_UNINST IDD_VERIFY
+  MB_ABORTRETRYIGNORE MB_DEFBUTTON1 MB_DEFBUTTON2 MB_DEFBUTTON3
+  MB_DEFBUTTON4 MB_ICONEXCLAMATION MB_ICONINFORMATION MB_ICONQUESTION
+  MB_ICONSTOP MB_OK MB_OKCANCEL MB_RETRYCANCEL MB_RIGHT MB_RTLREADING
+  MB_SETFOREGROUND MB_TOPMOST MB_USERICON MB_YESNO MB_YESNOCANCEL
+  SF_BOLD SF_EXPAND SF_NAMECHG SF_PSELECTED SF_RO SF_SECGRP SF_SECGRPEND
+  SF_SELECTED SF_TOGGLED
+  SW_HIDE SW_SHOW SW_SHOWDEFAULT SW_SHOWMAXIMIZED SW_SHOWMINIMIZED
+  SW_SHOWNORMAL
+
+# ---------------------------------------------------------------------------
+# Lexical rules
+# ---------------------------------------------------------------------------
+
+# The first mode is the start mode.
+mode code
+  @spaces
+  /;.*/   comment
+  /#.*/   comment
+  /\/\*/  comment push block-comment
+
+  # `!include` is handled before the generic quote rule so its path is not a
+  # String token. Winc refuses String tokens when deciding whether to show the
+  # Ctrl+hover definition underline, even though the LSP resolves the path.
+  /!include\b/   decorator push include-line
+
+  /"/     string push string-double
+  /'/     string push string-single
+  /`/     string push string-backtick
+
+  # Line continuation: a backslash at the end of a line.
+  /\\[ \t]*$/   operator
+
+  # Plug-in calls: nsDialogs::Create, nsProcess::_FindProcess, System::Call
+  /[A-Za-z_][A-Za-z0-9_.-]*::[A-Za-z_][A-Za-z0-9_]*/   function
+
+  # Callbacks such as .onInit and un.onInit.
+  /(?:un)?\.on[A-Za-z0-9_]*/   function
+
+  # Labels (at least two characters before the colon, so drive letters do
+  # not match): MyLabel:
+  /[A-Za-z_.][A-Za-z0-9_.-]+:/   function
+
+  # Compile-time symbols and preprocessor invocations.
+  /\$\{[^}]*\}/                    macro
+  /\$\([^)]*\)/                    interpolation
+  /\$%[A-Za-z_][A-Za-z0-9_]*%/     variable
+  /\$[A-Za-z0-9_][A-Za-z0-9_.]*/   variable
+
+  # Preprocessor directive names (`!define`, `!include`, ...).
+  /![A-Za-z_][A-Za-z0-9_]*/   word else text
+
+  # Command switches and options: /r, /oname=, /GLOBAL, /SD, ...
+  /\/[A-Za-z_][A-Za-z0-9_-]*=?/   attribute
+
+  # Numbers: hexadecimal and decimal (including version-like dotted numbers).
+  /0[xX][0-9A-Fa-f]+/         number
+  /[0-9]+(?:\.[0-9]+)*/       number
+
+  # Operators and comparison symbols.
+  /(?:>>>|>>|<<|==|!=|<>|<=|>=|&&|\|\||[=<>!&|+\-*\/%~^])/   operator
+
+  # Keywords, commands, constants and ordinary identifiers.
+  /[A-Za-z_.][A-Za-z0-9_.-]*/   word else text
+
+# Arguments of `!include`: options and the path. The path is emitted as `text`
+# (not `string`) so Winc's Ctrl+hover definition marker can see `MUI2.nsh` as a
+# navigable name. The LSP is still what opens the resolved file.
+mode include-line eol-pop
+  @spaces
+  /;.*/   comment
+  /#.*/   comment
+  /\/\*/  comment push block-comment
+  /\/NONFATAL\b/                  attribute
+  /\/CHARSET(?:=[^ \t;#]+)?/      attribute
+  /"[^"]*"/                       text pop
+  /'[^']*'/                       text pop
+  /`[^`]*`/                       text pop
+  /[^ \t;#]+/                     text pop
+
+mode block-comment kind comment
+  /\*\//   comment pop
+
+# Strings keep scanning across newlines: NSIS allows a trailing backslash to
+# continue a string on the next line.  `$\"` and friends are handled by the
+# interpolation fragment before the closing quote is considered.
+mode string-double kind string
+  @string-interpolation
+  /"/   string pop
+
+mode string-single kind string
+  @string-interpolation
+  /'/   string pop
+
+mode string-backtick kind string
+  @string-interpolation
+  /`/   string pop
+
+# ---------------------------------------------------------------------------
+# Fragments
+# ---------------------------------------------------------------------------
+fragment spaces
+  /[ \t]+/   skip
+
+# Escapes, variables and language strings inside quoted strings.
+fragment string-interpolation
+  /\$\\./                            escape
+  /\$\$/                             escape
+  /\$\{[^}]*\}/                      interpolation
+  /\$\([^)]*\)/                      interpolation
+  /\$%[A-Za-z_][A-Za-z0-9_]*%/       interpolation
+  /\$[A-Za-z0-9_][A-Za-z0-9_.]*/     interpolation
+
+# ---------------------------------------------------------------------------
+# Role inference for names that follow particular commands.
+#
+# Role words are compared with the source text, so common capitalisations of
+# NSIS commands are listed explicitly (NSIS itself is case-insensitive).
+# ---------------------------------------------------------------------------
+role word after function Function FUNCTION -> function
+role word after call Call CALL goto Goto GOTO -> function
+role word after var Var VAR -> variable
+role word after /global /GLOBAL /Global -> variable
+role word after custom Custom CUSTOM pagecallbacks PageCallbacks PAGECALLBACKS -> function
+role word after !else !ELSE -> decorator
+role word after !define !DEFINE /ifndef /IFNDEF /redef /REDEF /date /DATE /utcdate /UTCDATE /file /FILE /intfmt /INTFMT /math /MATH !undef !UNDEF !ifdef !IFDEF !ifndef !IFNDEF !ifmacrodef !IFMACRODEF !ifmacrondef !IFMACRONMDEF !macro !MACRO !macroundef !MACROUNDEF !insertmacro !INSERTMACRO -> macro

@@ -1,0 +1,29 @@
+# NSIS language file (.nlf) language definition for Winc.
+#
+# The classical NSIS language file is a positional text file: a header line
+# (`NLF v6`), numeric language id, codepage, and translations containing
+# variables, language string references, format specifiers and mnemonics.
+# Comments start with `#` at the beginning of a line.
+
+language nlf
+name NSIS Language File
+extensions nlf
+comment line "#"
+indent-unit "  "
+
+keywords keyword
+  NLF
+
+mode code
+  @spaces
+  /^[ \t]*#.*/                     comment
+  /\$\([^)]*\)/                    interpolation
+  /\$[A-Za-z0-9_][A-Za-z0-9_.]*/   variable
+  /%[-+0-9.*]*[A-Za-z]/            constant
+  /[A-Za-z0-9_]*&[A-Za-z0-9_]+/    constant
+  /\\./                            escape
+  /[0-9]+(?:\.[0-9]+)?/            number
+  /[A-Za-z_][A-Za-z0-9_-]*/        word else text
+
+fragment spaces
+  /[ \t]+/   skip
