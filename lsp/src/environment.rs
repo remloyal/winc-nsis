@@ -91,7 +91,7 @@ fn dir_toolchain(dir: PathBuf) -> Toolchain {
 }
 
 fn nsis_dir_from_exe(exe: &Path) -> Option<PathBuf> {
-	let parent = simplify(exe.parent()?) .to_path_buf();
+	let parent = simplify(exe.parent()?).to_path_buf();
 	if parent.join("Include").is_dir() {
 		return Some(parent);
 	}
@@ -99,12 +99,17 @@ fn nsis_dir_from_exe(exe: &Path) -> Option<PathBuf> {
 		.file_name()
 		.is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("bin"))
 	{
-		if let Some(grand) = parent.parent() {
-			let grand = simplify(grand);
-			if grand.join("Include").is_dir() {
-				return Some(grand);
+		if let Some(prefix) = parent.parent() {
+			let prefix = simplify(prefix);
+			// Unix 安装布局，例如 /usr/bin/makensis -> /usr/share/nsis。
+			let share = prefix.join("share").join("nsis");
+			if share.join("Include").is_dir() {
+				return Some(share);
 			}
-			return Some(grand);
+			if prefix.join("Include").is_dir() {
+				return Some(prefix);
+			}
+			return Some(prefix);
 		}
 	}
 	Some(parent)
@@ -183,6 +188,11 @@ fn candidate_paths(value: &str, bases: &[PathBuf]) -> Vec<PathBuf> {
 	if value.is_empty() {
 		return Vec::new();
 	}
+	let value = if cfg!(windows) {
+		value
+	} else {
+		value.replace('\\', "/")
+	};
 	let raw = PathBuf::from(&value);
 	if raw.is_absolute() {
 		return vec![raw];
@@ -230,8 +240,13 @@ fn auto_detect(bases: &[PathBuf]) -> Toolchain {
 		r"NSIS\Bin\makensis.exe",
 		r"NSIS\makensis",
 		r"NSIS\Bin\makensis",
+		"NSIS/makensis.exe",
+		"NSIS/bin/makensis.exe",
+		"NSIS/makensis",
+		"NSIS/bin/makensis",
 		"makensis.exe",
 		r"Bin\makensis.exe",
+		"bin/makensis.exe",
 		"makensis",
 		"bin/makensis",
 	];
@@ -409,6 +424,23 @@ mod tests {
 		assert_eq!(
 			toolchain.nsis_dir.as_deref().map(normalize_for_eq),
 			Some(normalize_for_eq(&nsis))
+		);
+		let _ = fs::remove_dir_all(&root);
+	}
+
+	#[test]
+	fn nsis_dir_detects_share_layout_under_prefix() {
+		let root = temp_dir("share");
+		let bin = root.join("bin");
+		fs::create_dir_all(&bin).unwrap();
+		let exe = bin.join(if cfg!(windows) { "makensis.exe" } else { "makensis" });
+		fs::write(&exe, b"").unwrap();
+		let share = root.join("share").join("nsis");
+		fs::create_dir_all(share.join("Include")).unwrap();
+
+		assert_eq!(
+			nsis_dir_from_exe(&exe).as_deref().map(normalize_for_eq),
+			Some(normalize_for_eq(&share))
 		);
 		let _ = fs::remove_dir_all(&root);
 	}

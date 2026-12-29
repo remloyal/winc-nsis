@@ -22,7 +22,7 @@
     },
     {
       "kind": "process",
-      "command": "${plugin:dir}/bin/winc-nsis-lsp.exe"
+      "command": "sh"
     }
   ],
   "requires": [
@@ -113,9 +113,6 @@
           "--makensis",
           "${setting:makensisPath}"
         ],
-        "platforms": [
-          "windows"
-        ],
         "auto": true,
         "versionArgs": [
           "--version"
@@ -136,36 +133,34 @@
         "id": "install-lsp",
         "title": "%command.install-lsp.title%",
         "command": {
-          "windows": "powershell"
+          "windows": "powershell",
+          "default": "sh"
         },
-        "args": [
-          "-NoProfile",
-          "-ExecutionPolicy",
-          "Bypass",
-          "-File",
-          "${plugin:dir}/install.ps1"
-        ],
+        "args": {
+          "windows": [
+            "-NoProfile",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            "${plugin:dir}/install.ps1"
+          ],
+          "default": [
+            "${plugin:dir}/install.sh"
+          ]
+        },
         "shell": false,
         "in": "terminal",
-        "platforms": [
-          "windows"
-        ],
         "confirm": "%command.install-lsp.confirm%"
       },
       {
         "id": "server-version",
         "title": "%command.server-version.title%",
-        "command": {
-          "windows": "${plugin:dir}/bin/winc-nsis-lsp.exe"
-        },
+        "command": "winc-nsis-lsp",
         "args": [
           "--version"
         ],
         "shell": false,
-        "in": "terminal",
-        "platforms": [
-          "windows"
-        ]
+        "in": "terminal"
       }
     ]
   }

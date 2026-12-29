@@ -13,17 +13,27 @@ winc-nsis/
 │   └── nsis/                     # Winc 插件目录（Winc Registry 注册路径）
 │       ├── plugin.json           # 插件清单
 │       ├── syntax/               # NSIS / NLF 语法文件
-│       ├── bin/winc-nsis-lsp.exe # 随附语言服务器（Windows x64）
-│       ├── install.ps1           # 将语言服务器安装到 PATH
+│       ├── install.ps1           # Windows 安装脚本
+│       ├── install.sh            # macOS / Linux 安装脚本
 │       ├── locales/              # 中英文界面文案
 │       ├── CHANGELOG.md
 │       ├── LICENSE               # MIT OR Apache-2.0 完整许可文本
 │       └── README.md             # 插件功能、安装与使用说明
 ├── lsp/                          # 语言服务器 Rust 源码
+├── .github/workflows/release.yml # 三端构建、Release 与 winc-nsis.zip
 ├── LICENSE-MIT
 ├── LICENSE-APACHE
 └── README.md
 ```
+
+仓库本身不提交二进制。推送 `v*` 标签后 GitHub Actions 构建 Windows x64、Linux x64、macOS universal 的 `winc-nsis-lsp` 并发布 Release：
+
+- `winc-nsis-lsp-0.1.0-windows-x64.zip` + `.sha256`
+- `winc-nsis-lsp-0.1.0-linux-x64.zip` + `.sha256`
+- `winc-nsis-lsp-0.1.0-macos-universal.zip` + `.sha256`
+- `winc-nsis.zip` + `.sha256`：包含完整插件目录，并把三平台二进制放进 `bin/{windows-x64,linux-x64,macos-universal}/`，可离线直接使用
+
+`install.ps1` / `install.sh` 会先检查插件内 `bin/<platform>/winc-nsis-lsp`，存在则直接使用；不存在则按 `plugin.json` 的版本从对应 Release 下载对应平台 zip 并校验 SHA-256 后安装到 PATH。
 
 ## 安装插件
 
@@ -33,7 +43,7 @@ winc-nsis/
 https://github.com/remloyal/winc-nsis
 ```
 
-Winc 会跟踪默认分支 `main`，并自动找到 `plugins/nsis` 插件目录。也可以从 GitHub Releases 下载 `remloyal.nsis-<version>.zip` 通过 ZIP 安装。
+Winc 会跟踪默认分支 `main`，并自动找到 `plugins/nsis` 插件目录。也可以从 GitHub Releases 下载 `winc-nsis.zip`（含三平台二进制，离线可用）或 `remloyal.nsis-<version>.zip` 通过 ZIP 安装。
 
 插件的详细功能、权限说明与语言服务器 PATH 配置见 [`plugins/nsis/README.md`](./plugins/nsis/README.md)。
 
@@ -44,13 +54,13 @@ cd lsp
 cargo test
 cargo build --release
 
-# 将新构建的语言服务器放入插件目录
-copy target\release\winc-nsis-lsp.exe ..\plugins\nsis\bin\winc-nsis-lsp.exe
-
-# 校验并打包插件
+# 校验插件清单；本地打包（不含三平台二进制，Release workflow 会生成完整包）
+cd ..
 winc plugin check plugins/nsis
 winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
 ```
+
+三端二进制与完整 `winc-nsis.zip` 由 [`.github/workflows/release.yml`](./.github/workflows/release.yml) 在推送 `v*` 标签（或手动 workflow_dispatch）时构建和发布。
 
 ## 许可
 

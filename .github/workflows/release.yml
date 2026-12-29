@@ -1,0 +1,216 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    name: Verify version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        shell: bash
+        run: |
+          version=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' plugins/nsis/plugin.json | head -n 1)
+          if [ -z "$version" ]; then
+            echo "plugin.json has no version" >&2
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match plugin.json version $version" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build-windows:
+    name: Build (Windows x64)
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "lsp -> target"
+      - name: Test
+        working-directory: lsp
+        shell: pwsh
+        run: cargo test --locked --no-fail-fast
+      - name: Build
+        working-directory: lsp
+        shell: pwsh
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Package
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.version }}"
+          $name = "winc-nsis-lsp-$version-windows-x64"
+          New-Item -ItemType Directory -Force -Path "dist/pkg", "dist/bin/windows-x64" | Out-Null
+          Copy-Item "lsp/target/x86_64-pc-windows-msvc/release/winc-nsis-lsp.exe" "dist/pkg/winc-nsis-lsp.exe"
+          Copy-Item "lsp/target/x86_64-pc-windows-msvc/release/winc-nsis-lsp.exe" "dist/bin/windows-x64/winc-nsis-lsp.exe"
+          Compress-Archive -Path "dist/pkg/winc-nsis-lsp.exe" -DestinationPath "dist/$name.zip" -Force
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$name.zip").Hash.ToLowerInvariant()
+          "$hash  $name.zip" | Set-Content -Encoding ascii "dist/$name.zip.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-windows-x64
+          path: |
+            dist/winc-nsis-lsp-*-windows-x64.zip
+            dist/winc-nsis-lsp-*-windows-x64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-windows-x64
+          path: dist/bin/windows-x64/winc-nsis-lsp.exe
+
+  build-linux:
+    name: Build (Linux x64)
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "lsp -> target"
+      - name: Test
+        working-directory: lsp
+        run: cargo test --locked --no-fail-fast
+      - name: Build
+        working-directory: lsp
+        run: cargo build --release --locked --target x86_64-unknown-linux-gnu
+      - name: Package
+        run: |
+          version="${{ needs.version.outputs.version }}"
+          name="winc-nsis-lsp-$version-linux-x64"
+          mkdir -p dist/pkg dist/bin/linux-x64
+          cp "lsp/target/x86_64-unknown-linux-gnu/release/winc-nsis-lsp" dist/pkg/winc-nsis-lsp
+          cp "lsp/target/x86_64-unknown-linux-gnu/release/winc-nsis-lsp" dist/bin/linux-x64/winc-nsis-lsp
+          chmod +x dist/pkg/winc-nsis-lsp dist/bin/linux-x64/winc-nsis-lsp
+          (cd dist/pkg && zip -q "../$name.zip" winc-nsis-lsp)
+          (cd dist && sha256sum "$name.zip" > "$name.zip.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-linux-x64
+          path: |
+            dist/winc-nsis-lsp-*-linux-x64.zip
+            dist/winc-nsis-lsp-*-linux-x64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-linux-x64
+          path: dist/bin/linux-x64/winc-nsis-lsp
+
+  build-macos:
+    name: Build (macOS universal)
+    needs: version
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "lsp -> target"
+      - name: Test
+        working-directory: lsp
+        run: cargo test --locked --no-fail-fast
+      - name: Build
+        working-directory: lsp
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+      - name: Package
+        run: |
+          version="${{ needs.version.outputs.version }}"
+          name="winc-nsis-lsp-$version-macos-universal"
+          mkdir -p dist/pkg dist/bin/macos-universal
+          lipo -create \
+            "lsp/target/aarch64-apple-darwin/release/winc-nsis-lsp" \
+            "lsp/target/x86_64-apple-darwin/release/winc-nsis-lsp" \
+            -output "dist/bin/macos-universal/winc-nsis-lsp"
+          cp "dist/bin/macos-universal/winc-nsis-lsp" dist/pkg/winc-nsis-lsp
+          chmod +x dist/pkg/winc-nsis-lsp dist/bin/macos-universal/winc-nsis-lsp
+          (cd dist/pkg && zip -q "../$name.zip" winc-nsis-lsp)
+          (cd dist && shasum -a 256 "$name.zip" > "$name.zip.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asset-macos-universal
+          path: |
+            dist/winc-nsis-lsp-*-macos-universal.zip
+            dist/winc-nsis-lsp-*-macos-universal.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bin-macos-universal
+          path: dist/bin/macos-universal/winc-nsis-lsp
+
+  create-release:
+    name: Create Release
+    needs: [version, build-windows, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: asset-*
+          path: dist
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-windows-x64
+          path: staging/bin/windows-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-linux-x64
+          path: staging/bin/linux-x64
+      - uses: actions/download-artifact@v4
+        with:
+          name: bin-macos-universal
+          path: staging/bin/macos-universal
+      - name: Build combined plugin zip
+        run: |
+          set -e
+          for file in \
+            staging/bin/windows-x64/winc-nsis-lsp.exe \
+            staging/bin/linux-x64/winc-nsis-lsp \
+            staging/bin/macos-universal/winc-nsis-lsp; do
+            if [ ! -f "$file" ]; then
+              echo "missing artifact file: $file" >&2
+              find staging -type f -print >&2
+              exit 1
+            fi
+          done
+          cp plugins/nsis/plugin.json plugins/nsis/install.ps1 plugins/nsis/install.sh \
+            plugins/nsis/README.md plugins/nsis/CHANGELOG.md plugins/nsis/LICENSE staging/
+          cp -R plugins/nsis/locales plugins/nsis/syntax staging/
+          chmod +x staging/bin/linux-x64/winc-nsis-lsp staging/bin/macos-universal/winc-nsis-lsp
+          (cd staging && zip -qr ../dist/winc-nsis.zip .)
+          (cd dist && sha256sum winc-nsis.zip > winc-nsis.zip.sha256)
+          unzip -l dist/winc-nsis.zip
+      - name: Upload combined artifact (manual runs)
+        uses: actions/upload-artifact@v4
+        with:
+          name: winc-nsis-zip
+          path: |
+            dist/winc-nsis.zip
+            dist/winc-nsis.zip.sha256
+      - name: Create GitHub Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.sha256
+          generate_release_notes: true

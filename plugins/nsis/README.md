@@ -74,9 +74,8 @@ winc-nsis/                   # GitHub 仓库根目录
 │       ├── syntax/
 │       │   ├── nsis.syntax  # NSIS 脚本语法（Winc limn）
 │       │   └── nlf.syntax   # NSIS Language File 语法
-│       ├── bin/
-│       │   └── winc-nsis-lsp.exe # 随附的语言服务器（Windows x64）
-│       ├── install.ps1      # 将 winc-nsis-lsp.exe 安装到 PATH 目录
+│       ├── install.ps1      # Windows 安装脚本（自带二进制或从 Release 下载）
+│       ├── install.sh       # macOS / Linux 安装脚本
 │       ├── locales/
 │       │   ├── en-US.json   # 英文界面文案
 │       │   └── zh-CN.json   # 中文界面文案
@@ -87,46 +86,62 @@ winc-nsis/                   # GitHub 仓库根目录
 │   ├── Cargo.toml
 │   ├── src/
 │   └── ...
+├── .github/workflows/       # GitHub Actions：三端构建与 Release
 ├── LICENSE-MIT              # MIT 许可（包含上游 nsis-lsp 版权声明）
 ├── LICENSE-APACHE           # Apache-2.0 许可
 └── README.md                # 仓库说明
 ```
 
+> 仓库本身不提交二进制。GitHub Release 提供三平台单独压缩包（`winc-nsis-lsp-<version>-windows-x64.zip`、`linux-x64`、`macos-universal` 及各自 `.sha256`）和总的 `winc-nsis.zip`；`winc-nsis.zip` 内含整个插件目录并在 `bin/{windows-x64,linux-x64,macos-universal}/` 放入三平台语言服务器，下载后可直接离线安装。
+>
 > Winc 以 `plugin.json` 的 `"id": "remloyal.nsis"` 识别插件，目录名不影响安装。通过 Git URL 添加仓库 `https://github.com/remloyal/winc-nsis` 时，Winc 会自动找到 `plugins/nsis`。
 
 ## 安装
 
 ### 1. 安装语言服务器可执行文件到 PATH
 
-Winc 的语言服务器 `command` 不能引用插件目录中的程序（只接受 PATH 中的程序名或绝对路径），因此需要先把随附的 `winc-nsis-lsp.exe` 放到 PATH 中的目录。插件自带安装脚本：
+Winc 的语言服务器 `command` 不能引用插件目录中的程序（只接受 PATH 中的程序名或绝对路径），因此需要把 `winc-nsis-lsp` 放到 PATH 中的目录。插件自带安装脚本 `install.ps1`（Windows）与 `install.sh`（macOS / Linux）：
 
 ```powershell
-# 在仓库根目录运行
+# Windows：在仓库根目录运行
 powershell -ExecutionPolicy Bypass -File .\plugins\nsis\install.ps1
 # 或在已安装的插件目录内运行
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-脚本会优先复制到已存在于 PATH 的用户目录（`%LOCALAPPDATA%\Programs\winc\bin`、`%USERPROFILE%\.cargo\bin`、`%USERPROFILE%\.local\bin`）；若都不存在，则复制到 `%LOCALAPPDATA%\Programs\winc-nsis\bin`、写入用户 PATH 并广播 `WM_SETTINGCHANGE`。也可以手动把 `bin\winc-nsis-lsp.exe` 复制到任意 PATH 目录。安装后请重新启动 Winc。
+```sh
+# macOS / Linux：在仓库根目录或已安装的插件目录内运行
+sh plugins/nsis/install.sh
+sh ./install.sh
+```
 
-插件安装后也可以在 Winc 命令面板运行 **NSIS: 将语言服务器安装到 PATH**（对应 `install-lsp` 命令），无需自己打开 PowerShell；另有 **NSIS: 显示语言服务器版本**（`server-version`）可用于确认 PATH 中的可执行文件版本。
+脚本逻辑相同：
+
+1. 如果插件目录内存在对应平台的 `bin/<platform>/winc-nsis-lsp`（例如从 `winc-nsis.zip` 安装），直接使用它，不联网；
+2. 否则读取 `plugin.json` 的版本，从 GitHub Release 下载 `winc-nsis-lsp-<version>-<platform>.zip`、校验同版本 `.sha256`，解压后再安装；
+3. 复制到 PATH 目录：Windows 优先 `%LOCALAPPDATA%\Programs\winc\bin`、`%USERPROFILE%\.cargo\bin`、`%USERPROFILE%\.local\bin` 等已存在且在 PATH 的目录，否则创建 `%LOCALAPPDATA%\Programs\winc-nsis\bin` 并写入用户 PATH；macOS/Linux 优先 `~/.local/bin`、`~/bin`、`/usr/local/bin` 中已存在且在 PATH 的目录，否则创建 `~/.local/bin` 并追加到 `~/.profile` / `~/.zshrc` / `~/.bashrc`。
+
+也可以在 Winc 命令面板运行 **NSIS: 将语言服务器安装到 PATH**（对应 `install-lsp` 命令），无需手动执行脚本；另有 **NSIS: 显示语言服务器版本**（`server-version`）可用于确认 PATH 中的可执行文件版本。离线时请手动下载对应 Release 压缩包并放到 PATH 目录（或使用带 `bin/` 的 `winc-nsis.zip` 安装）。
+
+`install.sh` 内部使用 `curl`（或 `wget`）下载、`unzip`（或 `python3 -m zipfile`）解压、`sha256sum` / `shasum` 校验；这是本插件唯一的网络访问，只访问 `github.com/remloyal/winc-nsis/releases/`。
 
 如果尚未安装 `winc-nsis-lsp`，插件页会提示缺少该程序并提供安装按钮（调用 `install-lsp` 命令）；由于插件的 `requires` 已绑定该安装命令，安装命令本身在程序缺失时仍可运行。安装完成后重启 Winc。
 
 ### 2. 安装 Winc 插件
 
 1. **通过 GitHub 安装（推荐）**：打开 Winc → **设置 → 插件 → 添加插件**，填入仓库地址 `https://github.com/remloyal/winc-nsis`。Winc 会读取默认分支 `main`，后续在 Installed 里点 Update 即可拉取更新。
-2. **通过 ZIP / 本地目录安装**：在仓库根目录打包：
+2. **通过 ZIP / 本地目录安装**：
+   - 从 GitHub Release 下载 `winc-nsis.zip`（内含插件文件与 `bin/` 下的三平台语言服务器），在 Winc → **设置 → 插件 → 添加插件** 中选择 **选择 ZIP 压缩包**；
+   - 或者使用仓库内插件目录打包（不含二进制，安装时需要联网下载；也可先运行 `install.ps1` / `install.sh` 放到 PATH）：
 
-   ```powershell
-   winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
-   ```
+     ```powershell
+     winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
+     ```
+   - 在 Winc 添加插件时也可以选择 **选择插件所在目录** 选中 `plugins/nsis` 目录。
+3. Winc 首次会要求批准插件运行 `winc-nsis-lsp`（语言服务器）、`powershell`（Windows 安装脚本）与 `sh`（macOS/Linux 安装脚本）的 `process` 权限，确认启用插件。
+4. 如果还没有把 `winc-nsis-lsp` 放到 PATH，可运行命令 **NSIS: 将语言服务器安装到 PATH**，然后重启 Winc 并确认进程权限。
 
-   然后打开 Winc → **设置 → 插件 → 添加插件**，选择 **选择 ZIP 压缩包** 选中 `remloyal.nsis-0.1.0.zip`，或选择 **选择插件所在目录** 选中 `plugins/nsis` 目录。
-3. Winc 首次会要求批准插件运行 `winc-nsis-lsp`（语言服务器）以及插件命令所用的 `powershell` / 插件内 `bin\winc-nsis-lsp.exe`（`process` 权限），确认启用插件。
-4. 如果还没有把 `winc-nsis-lsp.exe` 放到 PATH，可运行命令 **NSIS: 将语言服务器安装到 PATH**，然后重启 Winc 并确认进程权限。
-
-也可手动安装：关闭 Winc，把 `plugins/nsis` 里的插件文件复制到 `%APPDATA%\winc\plugins\remloyal.nsis\`（确保 `%APPDATA%\winc\plugins\remloyal.nsis\plugin.json` 存在），再启动 Winc。
+也可手动安装：关闭 Winc，把 `plugins/nsis` 里的插件文件（或 `winc-nsis.zip` 解压后的内容）复制到 `%APPDATA%\winc\plugins\remloyal.nsis\`（确保 `plugin.json` 存在），再启动 Winc。
 
 ### 3. 启用语言服务器
 
@@ -193,10 +208,10 @@ NSIS 的 include 搜索目录由找到的 `makensis.exe` 推导（其上层包�
 winc plugin check plugins/nsis
 # 0 个错误，0 个警告
 
-# 打包
+# 打包（仓库内置文件，不含三平台二进制；完整包由 Release workflow 生成）
 winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
 
-# 语言服务器单元测试
+# 语言服务器单元测试（Windows / Linux / macOS 均支持）
 cd lsp
 cargo test
 cargo build --release
@@ -205,16 +220,16 @@ cargo build --release
 已验证内容：
 
 - Winc 0.4.0：`winc plugin check` 0 错误 0 警告；语法编译检查（错误语法会使 check 失败）；ZIP 解压后检查一致。
-- `lsp/` 单元测试覆盖 include 解析/递归、GBK 解码、相对路径与 `NSISDIR`、`!addincludedir`、循环引用、注释忽略；环境探测测试覆盖相对 `NSIS\makensis.exe` 解析、目录/文件设置、项目内自动探测；Workspace 测试覆盖 include 跳转与合成文档生命周期。
+- `lsp/` 单元测试覆盖 include 解析/递归、GBK 解码、相对路径与 `NSISDIR`、`!addincludedir`、循环引用、注释忽略、Unix/Windows 路径分隔符；环境探测测试覆盖相对 `NSIS\makensis.exe` 解析、目录/文件设置、项目内自动探测与 Unix `share/nsis` 布局；Workspace 测试覆盖 include 跳转与合成文档生命周期。
 - 使用 LSP stdio 探针在真实 `build.nsi`（GBK 编码）上验证：`!include` 路径与关键字跳转、`MUI_PAGE_WELCOME`→`Welcome.nsh:90`、`MUI_PAGE_DIRECTORY`→`Directory.nsh:68`、`${if}`/`${EndIf}`→`LogicLib.nsh`、`Call getSid`→`build.nsi:599`、`$POWER`→`Var POWER`、`Function FindProcess`、引用查找，以及 `didChange` 删除/恢复 include、`didClose`/重新打开后的行为；`--makensis` 显式相对路径、空值和省略参数三种方式均解析到 `D:\project\nsis_build\NSIS\makensis.exe`。
 
 ## 为什么不是 Winc 代码插件
 
 Winc 的**声明式插件**可以通过 `contributes.languageServers` 接入原生语言服务器协议，从而使用 Winc 自带的 Go to Definition（`F12` / `Ctrl+B` / `Ctrl+单击`）、Find References（`Shift+F12`）、悬停、补全、诊断、格式化等能力。
 
-Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${plugin:dir}` 启动插件目录内的程序，但它不提供定义/引用导航协议；它面向自定义命令、页面、装饰、补全和格式化，跳转只能通过自定义命令调用 `winc/openFile` 自行实现，无法接管原生 `F12` / `Ctrl+单击` / `Shift+F12`。同时 `languageServers[].command` 在两种插件类型下都只允许 PATH 中的程序名或绝对路径（明确禁止 `${plugin:dir}`，`winc plugin check` 会报错）。因此本插件采用「声明式插件 + 随附语言服务器 + 安装到 PATH」的组合；`install.ps1` 与两个命令仅负责部署/检查语言服务器，不改变语言服务器协议接入方式。
+Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${plugin:dir}` 启动插件目录内的程序，但它不提供定义/引用导航协议；它面向自定义命令、页面、装饰、补全和格式化，跳转只能通过自定义命令调用 `winc/openFile` 自行实现，无法接管原生 `F12` / `Ctrl+单击` / `Shift+F12`。同时 `languageServers[].command` 在两种插件类型下都只允许 PATH 中的程序名或绝对路径（明确禁止 `${plugin:dir}`，`winc plugin check` 会报错）。因此本插件采用「声明式插件 + 独立语言服务器 + 安装到 PATH」的组合；`install.ps1` / `install.sh` 与两个命令仅负责部署/检查语言服务器，不改变语言服务器协议接入方式。
 
-- v0.1.0 能力（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 259 passed。
+- v0.1.0 能力（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 260 passed。
 
 ## 已知限制
 
@@ -224,7 +239,9 @@ Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${
 - 由运行时变量拼出的动态 include 路径无法解析。
 - 未在编辑器中打开的 include 头文件在外部被修改后，需要保存/重新打开当前脚本（或重启语言服务器）刷新；语言服务器不监视文件系统。
 - `rename` 仅修改编辑器已打开的文件；从脚本中重命名仅定义在未打开头文件里的宏/关键字时会被拒绝，避免破坏系统头文件。
-- 随附的 `bin\winc-nsis-lsp.exe` 为 Windows x64 构建；其它平台需自行用 `lsp/` 源码编译并在 PATH 中提供 `winc-nsis-lsp`。
+- Release 提供 Windows x64、Linux x64 与 macOS universal（x64 + arm64）的 `winc-nsis-lsp`；其它架构需自行用 `lsp/` 源码编译并在 PATH 中提供 `winc-nsis-lsp`。
+- 仓库本身不提交二进制；从 Git URL 或 Winc Registry 安装后，需要运行一次安装命令（联网下载对应版本 Release）才能启用语言服务器；从 `winc-nsis.zip` 或手动放入 `bin/` 时可直接离线安装。
+- `winc-nsis-lsp` 会调用本机的 `makensis`（Linux 常见为 `/usr/bin/makensis`、头文件位于 `/usr/share/nsis`）生成保存时诊断，未安装 makensis 时其余功能仍可用。
 - 语法高亮本身的限制：`Page custom First Second` 只有第一个自定义页面函数通过上下文着色；参数位置的跳转标签、`!define | ...` 等符号宏名不能被 limn 规则单独识别。
 
 - LSP 能力范围：未实现 Code Lens、Call Hierarchy、Range/On-Type Formatting；Declaration/Type Definition/Implementation 按 NSIS 语义等价到 Go to Definition；Semantic Tokens 为基础版，仅标注用户符号（指令关键字由语法高亮负责）。

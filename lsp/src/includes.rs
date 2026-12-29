@@ -330,7 +330,7 @@ impl Scanner {
 		if raw.is_empty() {
 			return None;
 		}
-		let raw = PathBuf::from(raw);
+		let raw = PathBuf::from(native_separators(raw));
 		let mut candidates: Vec<PathBuf> = Vec::new();
 		if raw.is_absolute() {
 			candidates.push(raw);
@@ -366,7 +366,7 @@ impl Scanner {
 		if value.is_empty() || value.contains("${") {
 			return None;
 		}
-		let raw = PathBuf::from(strip_quotes(value));
+		let raw = PathBuf::from(native_separators(strip_quotes(value)));
 		let mut candidates = Vec::new();
 		if raw.is_absolute() {
 			candidates.push(raw);
@@ -391,6 +391,15 @@ impl Scanner {
 
 fn rest_char(text: &str, index: usize) -> char {
 	text[index..].chars().next().expect("index is in bounds")
+}
+
+/// NSIS 脚本里的路径习惯用反斜杠；在 Unix 上转成系统分隔符再查文件。
+fn native_separators(path: &str) -> String {
+	if cfg!(windows) {
+		path.to_string()
+	} else {
+		path.replace('\\', "/")
+	}
 }
 
 fn read_script(path: &Path) -> Option<String> {

@@ -4,8 +4,8 @@
   "setting.makensisPath.title": "NSIS path (makensis.exe)",
   "setting.makensisPath.description": "Path to makensis.exe or the NSIS installation directory. Accepts an absolute path, or a path relative to the workspace or open file folder (for example NSIS\\makensis.exe); %VAR% and ${VAR} environment variables are expanded. Leave empty to find NSIS\\makensis.exe or NSIS\\Bin\\makensis.exe in the project, then the NSISDIR/NSIS_MAKENSIS environment variables, common install locations and PATH.",
   "setting.makensisPath.placeholder": "for example NSIS\\makensis.exe",
-  "requires.lsp.message": "winc-nsis-lsp was not found. Run the command \"NSIS: Install Language Server to PATH\" in Winc (or run install.ps1 in the plugin folder, or copy bin\\winc-nsis-lsp.exe into a folder on PATH), then restart Winc.",
+  "requires.lsp.message": "winc-nsis-lsp was not found. Run the command \"NSIS: Install Language Server to PATH\" in Winc (or run install.ps1 / install.sh in the plugin folder), then restart Winc.",
   "command.install-lsp.title": "NSIS: Install Language Server to PATH",
-  "command.install-lsp.confirm": "This copies winc-nsis-lsp.exe into a folder on the user PATH. Restart Winc afterwards to enable the language server. Continue?",
+  "command.install-lsp.confirm": "This installs winc-nsis-lsp into a folder on the user PATH, using the bundled binary when present or downloading the matching release. Restart Winc afterwards to enable the language server. Continue?",
   "command.server-version.title": "NSIS: Show Language Server Version"
 }

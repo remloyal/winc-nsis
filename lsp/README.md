@@ -19,7 +19,7 @@ cargo test
 cargo build --release
 ```
 
-生成 `target\release\winc-nsis-lsp.exe`，复制到 `..\plugins\nsis\bin\winc-nsis-lsp.exe`，或运行 `..\plugins\nsis\install.ps1` 复制到 PATH 目录。
+三端（Windows x64、Linux x64、macOS universal）构建由仓库根目录 `.github/workflows/release.yml` 完成。本机构建后可直接运行 `..\plugins\nsis\install.ps1`（或 `sh ..\plugins\nsis\install.sh`）安装到 PATH；如果插件目录内没有 `bin/<platform>/winc-nsis-lsp`，脚本会从对应版本 GitHub Release 下载并校验。
 
 ## 配置
 
