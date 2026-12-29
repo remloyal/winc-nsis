@@ -198,7 +198,7 @@ mod tests {
 		std::fs::write(&upper, "!define X 1").unwrap();
 		let key_upper = path_key(&upper);
 		let key_lower = path_key(&lower);
-		if cfg!(windows) {
+		if cfg!(windows) || lower.exists() {
 			assert_eq!(key_upper, key_lower);
 		} else {
 			assert_ne!(key_upper, key_lower);
