@@ -406,7 +406,11 @@ mod tests {
 
 		let toolchain = resolve_toolchain(
 			&ToolchainInput {
-				cli_makensis: r"NSIS\makensis.exe".into(),
+				cli_makensis: if cfg!(windows) {
+					r"NSIS\makensis.exe".into()
+				} else {
+					r"NSIS\makensis".into()
+				},
 				..Default::default()
 			},
 			std::slice::from_ref(&root),
