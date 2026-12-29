@@ -1,6 +1,6 @@
 # winc-nsis-lsp
 
-[Winc](https://winc.si) 使用的 NSIS 语言服务器，是 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11 的修改版（MIT OR Apache-2.0）。它被随附在 `winc-nsis` 插件中，供 Winc 提供 Go to Definition、Find References、悬停提示、补全、文档符号、诊断、格式化、重命名和签名帮助。
+[Winc](https://winc.si) 使用的 NSIS 语言服务器，是 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11 的修改版（上游原许可 MIT OR Apache-2.0，本仓库以 MIT 分发）。它被随附在 `winc-nsis` 插件中，供 Winc 提供 Go to Definition、Find References、悬停提示、补全、文档符号、诊断、格式化、重命名和签名帮助。
 
 ## 相对于上游的改动
 
@@ -36,4 +36,4 @@ cargo build --release
 
 ## 许可
 
-MIT OR Apache-2.0，原始版权归 Jan T. Sott 及 idleberg/nsis-lsp 贡献者所有；详见 `LICENSE-MIT`、`LICENSE-APACHE`。
+MIT，原始版权归 Jan T. Sott 及 idleberg/nsis-lsp 贡献者所有；详见仓库根目录 [`LICENSE`](../LICENSE)。

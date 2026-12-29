@@ -83,10 +83,7 @@ winc-nsis/                   # GitHub 仓库根目录，同时就是 Winc 插件
 │   ├── src/
 │   └── ...
 ├── CHANGELOG.md             # 版本更新记录
-├── LICENSE-NSIS-LSP-MIT     # nsis-lsp 上游 MIT 许可
-├── LICENSE-NSIS-LSP-APACHE  # nsis-lsp 上游 Apache-2.0 许可
-├── LICENSE-THIRD-PARTY-NOTICES.md
-├── LICENSE                  # 本插件 MIT
+├── LICENSE                  # MIT 许可（包含上游 nsis-lsp 版权声明）
 └── README.md
 ```
 
@@ -227,10 +224,10 @@ Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${
 ## 参考资料
 
 - NSIS 官方文档：<https://nsis.sourceforge.io/Docs/>
-- [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp)（语言服务器上游，MIT OR Apache-2.0）
+- [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp)（语言服务器上游，原许可 MIT OR Apache-2.0）
 - idleberg 的 NSIS 语言支持项目：<https://github.com/idleberg/zed-nsis-extension>、<https://github.com/idleberg/vscode-nsis>、<https://github.com/idleberg/sublime-lsp-nsis>、<https://github.com/idleberg/nova-nsis>、<https://github.com/idleberg/pulsar-language-nsis>、<https://github.com/idleberg/tree-sitter-nsis>
 - Winc 源码与手册（`crates/winc-syntax/languages/README.md`、<https://winc.si/manual/>）
 
 ## 许可
 
-本插件源码与文档：[MIT](./LICENSE)。随附的 `winc-nsis-lsp.exe` 为 idleberg/nsis-lsp 的修改版，按 MIT OR Apache-2.0 分发，详见 [`LICENSE-THIRD-PARTY-NOTICES.md`](./LICENSE-THIRD-PARTY-NOTICES.md)、[`LICENSE-NSIS-LSP-MIT`](./LICENSE-NSIS-LSP-MIT) 与 [`LICENSE-NSIS-LSP-APACHE`](./LICENSE-NSIS-LSP-APACHE)。
+本插件与 `lsp/` 源码采用 [MIT](./LICENSE) 许可。`winc-nsis-lsp` 为 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11 的修改版，上游原许可为 MIT OR Apache-2.0，本项目选择 MIT 条款分发，并保留上游版权声明（见 `LICENSE`）。

@@ -3,10 +3,10 @@ name = "winc-nsis-lsp"
 version = "0.5.11-winc.2"
 description = "NSIS language server for Winc (fork of idleberg/nsis-lsp with include resolution)"
 authors = ["Jan T. Sott", "winc-nsis contributors"]
-repository = "https://github.com/idleberg/nsis-lsp"
-license = "MIT OR Apache-2.0"
+repository = "https://github.com/remloyal/winc-nsis"
+license = "MIT"
 edition = "2024"
-include = ["/src", "/build.rs", "/README.md", "/LICENSE-MIT", "/LICENSE-APACHE"]
+include = ["/src", "/build.rs", "/README.md"]
 
 [[bin]]
 name = "winc-nsis-lsp"
