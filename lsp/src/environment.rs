@@ -46,6 +46,7 @@ pub fn resolve_toolchain(
 	let mut search_bases = Vec::new();
 	search_bases.extend(roots.iter().cloned());
 	search_bases.extend(extra_dirs.iter().cloned());
+	let project_dirs: Vec<PathBuf> = search_bases.clone();
 	if let Ok(cwd) = std::env::current_dir() {
 		search_bases.push(cwd);
 	}
@@ -71,7 +72,7 @@ pub fn resolve_toolchain(
 		return found;
 	}
 
-	auto_detect(&search_bases)
+	auto_detect(&search_bases, &project_dirs)
 }
 
 fn file_toolchain(exe: PathBuf) -> Toolchain {
@@ -232,53 +233,65 @@ fn explicit_dir(value: &str, bases: &[PathBuf]) -> Option<Toolchain> {
 	None
 }
 
-fn auto_detect(bases: &[PathBuf]) -> Toolchain {
-	// 1. Project-local NSIS layouts, searched from open documents and workspace
-	// roots upward. This finds `<project>\NSIS\makensis.exe` first.
-	let names: &[&str] = &[
-		r"NSIS\makensis.exe",
-		r"NSIS\Bin\makensis.exe",
-		r"NSIS\makensis",
-		r"NSIS\Bin\makensis",
-		"NSIS/makensis.exe",
-		"NSIS/bin/makensis.exe",
-		"NSIS/makensis",
-		"NSIS/bin/makensis",
-		"makensis.exe",
-		r"Bin\makensis.exe",
-		"bin/makensis.exe",
-		"makensis",
-		"bin/makensis",
-	];
+/// A project-local Include folder is only used for header resolution when it
+/// actually looks like the NSIS headers, not a C/C++ project's include folder.
+fn looks_like_nsis_include(dir: &Path) -> bool {
+	dir.join("MUI2.nsh").is_file()
+		|| dir.join("LogicLib.nsh").is_file()
+		|| dir.join("WinMessages.nsh").is_file()
+}
+
+fn inside_project(path: &Path, project_dirs: &[PathBuf]) -> bool {
+	let key = crate::paths::path_key(path);
+	project_dirs.iter().any(|dir| {
+		let base = crate::paths::path_key(dir);
+		let base = base.trim_end_matches('/');
+		key == base || key.starts_with(&format!("{base}/"))
+	})
+}
+
+fn auto_detect(bases: &[PathBuf], project_dirs: &[PathBuf]) -> Toolchain {
+	let mut nsis_dir: Option<PathBuf> = None;
+	let mut fallback_nsis: Option<PathBuf> = None;
+
+	// 1. Find header folders inside the project. A compiler found here is never
+	// run automatically: a cloned project could contain a hostile binary.
 	for base in bases {
 		for dir in base.ancestors().take(8) {
-			for rel in names {
-				let candidate = dir.join(rel);
-				if candidate.is_file() {
-					return file_toolchain(candidate);
+			let candidate = dir.join("NSIS");
+			if candidate.join("Include").is_dir() {
+				if looks_like_nsis_include(&candidate.join("Include")) {
+					nsis_dir = Some(simplify(&candidate));
+					break;
+				}
+				if fallback_nsis.is_none() {
+					fallback_nsis = Some(simplify(&candidate));
 				}
 			}
-			// A directory that looks like an NSIS root, even when the compiler
-			// itself is missing.
-			let nsis_dir = dir.join("NSIS");
-			if nsis_dir.join("Include").is_dir() {
-				return dir_toolchain(nsis_dir);
+			let include = dir.join("Include");
+			if looks_like_nsis_include(&include) {
+				nsis_dir = Some(simplify(dir));
+				break;
 			}
-			if dir.join("Include").is_dir()
-				&& (dir.join("makensis.exe").is_file() || dir.join("Bin").is_dir())
-			{
-				return dir_toolchain(dir.to_path_buf());
-			}
+		}
+		if nsis_dir.is_some() {
+			break;
 		}
 	}
 
-	// 2. Environment variables.
+	let mut makensis: Option<PathBuf> = None;
+
+	// 2. Environment variables set by the user.
 	for key in ["NSIS_MAKENSIS", "MAKENSIS"] {
 		if let Ok(value) = std::env::var(key)
 			&& !value.trim().is_empty()
 			&& let Some(found) = explicit_path(&value, bases)
 		{
-			return found;
+			makensis = found.makensis;
+			if nsis_dir.is_none() {
+				nsis_dir = found.nsis_dir;
+			}
+			break;
 		}
 	}
 	for key in ["NSISDIR", "NSIS_DIR"] {
@@ -286,39 +299,72 @@ fn auto_detect(bases: &[PathBuf]) -> Toolchain {
 			&& !value.trim().is_empty()
 			&& let Some(found) = explicit_dir(&value, bases)
 		{
-			return found;
+			if makensis.is_none() {
+				makensis = found.makensis;
+			}
+			if nsis_dir.is_none() {
+				nsis_dir = found.nsis_dir;
+			}
+			break;
 		}
 	}
 
 	// 3. Conventional Windows install locations.
-	#[cfg(windows)]
-	{
-		let mut standard = Vec::new();
-		if let Ok(pf) = std::env::var("ProgramFiles(x86)") {
-			standard.push(PathBuf::from(pf).join("NSIS"));
-		}
-		if let Ok(pf) = std::env::var("ProgramFiles") {
-			standard.push(PathBuf::from(pf).join("NSIS"));
-		}
-		if let Ok(local) = std::env::var("LOCALAPPDATA") {
-			standard.push(PathBuf::from(local).join("Programs").join("NSIS"));
-		}
-		for dir in standard {
-			if dir.is_dir()
-				&& let Some(found) = Some(dir_toolchain(dir)).filter(|t| t.makensis.is_some())
-			{
-				return found;
+	if makensis.is_none() {
+		#[cfg(windows)]
+		{
+			let mut standard = Vec::new();
+			if let Ok(pf) = std::env::var("ProgramFiles(x86)") {
+				standard.push(PathBuf::from(pf).join("NSIS"));
+			}
+			if let Ok(pf) = std::env::var("ProgramFiles") {
+				standard.push(PathBuf::from(pf).join("NSIS"));
+			}
+			if let Ok(local) = std::env::var("LOCALAPPDATA") {
+				standard.push(PathBuf::from(local).join("Programs").join("NSIS"));
+			}
+			for dir in standard {
+				if dir.is_dir()
+					&& let Some(found) =
+						Some(dir_toolchain(dir)).filter(|t| t.makensis.is_some())
+				{
+					makensis = found.makensis;
+					if nsis_dir.is_none() {
+						nsis_dir = found.nsis_dir;
+					}
+					break;
+				}
 			}
 		}
 	}
 
-	// 4. PATH.
-	if let Some(path) = crate::compiler::find_makensis("") {
-		if let Some(found) = explicit_path(&path, bases) {
-			return found;
+	// 4. PATH, skipping programs found inside the project unless the user set
+	// the path explicitly.
+	if makensis.is_none() {
+		for path in crate::compiler::find_makensis_candidates() {
+			let candidate = PathBuf::from(&path);
+			if inside_project(&candidate, project_dirs) {
+				continue;
+			}
+			let found = file_toolchain(candidate);
+			makensis = found.makensis;
+			if nsis_dir.is_none() {
+				nsis_dir = found.nsis_dir;
+			}
+			break;
 		}
 	}
-	Toolchain::default()
+
+	if nsis_dir.is_none()
+		&& let Some(exe) = &makensis
+	{
+		nsis_dir = nsis_dir_from_exe(exe);
+	}
+	if nsis_dir.is_none() {
+		nsis_dir = fallback_nsis;
+	}
+
+	Toolchain { makensis, nsis_dir }
 }
 
 fn simplify(path: &Path) -> PathBuf {
@@ -405,10 +451,11 @@ mod tests {
 	}
 
 	#[test]
-	fn auto_detect_finds_project_local_nsis_layout() {
+	fn auto_detect_uses_project_include_without_running_project_compiler() {
 		let root = temp_dir("auto");
 		let nsis = root.join("NSIS");
 		fs::create_dir_all(nsis.join("Include")).unwrap();
+		fs::write(nsis.join("Include").join("MUI2.nsh"), b"").unwrap();
 		let exe = nsis.join(if cfg!(windows) { "makensis.exe" } else { "makensis" });
 		fs::write(&exe, b"").unwrap();
 
@@ -417,9 +464,49 @@ mod tests {
 			std::slice::from_ref(&root),
 			&[],
 		);
-		assert_eq!(
+		assert_ne!(
 			toolchain.makensis.as_deref().map(normalize_for_eq),
 			Some(normalize_for_eq(&exe))
+		);
+		assert_eq!(
+			toolchain.nsis_dir.as_deref().map(normalize_for_eq),
+			Some(normalize_for_eq(&nsis))
+		);
+		let _ = fs::remove_dir_all(&root);
+	}
+
+	#[test]
+	fn project_include_and_bin_are_not_treated_as_nsis() {
+		let root = temp_dir("cpp");
+		fs::create_dir_all(root.join("Include")).unwrap();
+		fs::create_dir_all(root.join("Bin")).unwrap();
+
+		let toolchain = resolve_toolchain(
+			&ToolchainInput::default(),
+			std::slice::from_ref(&root),
+			&[],
+		);
+		assert!(
+			toolchain
+				.nsis_dir
+				.as_deref()
+				.map(normalize_for_eq)
+				.is_none_or(|dir| dir != normalize_for_eq(&root))
+		);
+		let _ = fs::remove_dir_all(&root);
+	}
+
+	#[test]
+	fn project_nsis_include_keeps_searching_for_a_compiler() {
+		let root = temp_dir("includes-only");
+		let nsis = root.join("NSIS");
+		fs::create_dir_all(nsis.join("Include")).unwrap();
+		fs::write(nsis.join("Include").join("Custom.nsh"), b"").unwrap();
+
+		let toolchain = resolve_toolchain(
+			&ToolchainInput::default(),
+			std::slice::from_ref(&root),
+			&[],
 		);
 		assert_eq!(
 			toolchain.nsis_dir.as_deref().map(normalize_for_eq),

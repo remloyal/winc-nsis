@@ -2,7 +2,7 @@
 
 [Winc](https://winc.si) 的 NSIS（Nullsoft Scriptable Install System）语言支持插件：语法高亮、注释、编辑器默认值，以及带**跨文件引用跳转**的 NSIS 语言服务器。
 
-插件标识：`remloyal.nsis`，版本：`0.1.0`，要求 Winc `>= 0.4.0`。
+插件标识：`remloyal.nsis`，版本：`0.1.1`，要求 Winc `>= 0.4.0`。
 
 仓库：<https://github.com/remloyal/winc-nsis>
 
@@ -21,7 +21,7 @@
 - **Inlay Hints（内联提示）**：在 `!include` 行尾显示解析到的目标路径（例如 `→ NSIS\Include\MUI2.nsh`）；需在 Winc 设置中开启 `lsp.inlayHints`。
 - **Semantic Tokens（语义标记）**：为 NSIS 用户符号（函数、宏、变量、Section/标签）提供基础语义着色。
 - **Find References**（`Shift+F12` / `Alt+F7`）：在已打开脚本和 include 闭包（含未打开头文件）中查找定义/宏/函数/变量的引用。
-- 语言服务器其他能力（来自 nsis-lsp）：悬停文档、补全、文档符号、保存时调用 `makensis -PPO` 的诊断、格式化（`Format Document`）、重命名（仅修改已打开文件，不修改未打开的头文件）、签名帮助、代码操作。
+- 语言服务器其他能力（来自 nsis-lsp）：悬停文档、补全、文档符号、保存时调用 `makensis -SAFEPPO` 的安全预处理诊断、格式化（`Format Document`）、重命名（仅修改已打开文件，不修改未打开的头文件）、签名帮助、代码操作。
 
 ### 语法高亮与编辑体验
 
@@ -41,7 +41,7 @@
   - 注释配置：行注释 `;` 与 `#`，块注释 `/* */`
 - **NSIS Language File**（`.nlf`）：独立语言定义，高亮行首 `#` 注释、`$(...)`、`$_CLICK`、`%s`、`&Next`、转义序列与数字。`.nlf` 仅高亮，不启用语言服务器。
 
-## LSP 能力说明（v0.1.0 当前）
+## LSP 能力说明（v0.1.1 当前）
 
 | 功能 | 状态 | 说明 |
 | --- | --- | --- |
@@ -54,7 +54,7 @@
 | 跳转到实现 Implementation | 已支持（等价定义） | NSIS 无接口/实现分离，等价到 Go to Definition |
 | 查找引用 References | 已支持 | 已打开脚本 + include 闭包头文件 |
 | 文档符号 Document Symbols | 已支持 | Function / Macro / Variable / Section / Label / Define |
-| 诊断 Diagnostics | 部分 | 编辑时弃用警告；保存时调用 makensis 做编译诊断 |
+| 诊断 Diagnostics | 部分 | 编辑时弃用警告；保存时调用 `makensis -SAFEPPO`（默认 `safe_ppo`）做预处理诊断 |
 | 代码操作 Code Action | 部分 | 已弃用指令的快速修复 |
 | 格式化 Formatting | 部分 | 整篇文档格式化；未实现范围格式化与输入时格式化 |
 | 重命名 Rename | 部分 | 仅修改编辑器已打开的文件；定义在未打开头文件时拒绝 |
@@ -135,7 +135,7 @@ sh ./install.sh
    - 或者使用仓库内插件目录打包（不含二进制，安装时需要联网下载；也可先运行 `install.ps1` / `install.sh` 放到 PATH）：
 
      ```powershell
-     winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
+     winc plugin pack plugins/nsis -o remloyal.nsis-0.1.1.zip
      ```
    - 在 Winc 添加插件时也可以选择 **选择插件所在目录** 选中 `plugins/nsis` 目录。
 3. Winc 首次会要求批准插件运行 `winc-nsis-lsp`（语言服务器）、`powershell`（Windows 安装脚本）与 `sh`（macOS/Linux 安装脚本）的 `process` 权限，确认启用插件。
@@ -151,7 +151,13 @@ sh ./install.sh
 
 ## 设置 NSIS 路径与环境
 
-插件不需要预先在系统 PATH 中安装 NSIS。默认留空时会自动探测，在包含项目内 NSIS 的工程中（例如 `D:\project\nsis_build`）会得到：
+插件不需要预先在系统 PATH 中安装 NSIS。默认留空时会读取项目内的 `NSIS\Include` 目录来解析头文件，但**不会自动运行项目内的 `makensis` 编译器**（避免克隆仓库中的恶意脚本在保存时被执行）。在包含项目内 NSIS 的工程（例如 `D:\project\nsis_build`）中，留空时日志会显示：
+
+```text
+Using NSIS include directory: D:\project\nsis_build\NSIS
+```
+
+如果同时显式设置 `makensisPath` 为 `NSIS\makensis.exe`，才会运行该编译器并显示：
 
 ```text
 Using makensis: D:\project\nsis_build\NSIS\makensis.exe
@@ -165,7 +171,8 @@ Using NSIS include directory: D:\project\nsis_build\NSIS
 1. **插件设置**：Winc 设置 → 插件 → NSIS 的 **NSIS 路径（makensis.exe）**（`makensisPath`）；同样显示在 设置 → 语言服务器 中。
    - 可填 `makensis.exe` 的路径或 NSIS 安装目录（绝对路径、相对工作区根目录或打开文件目录的路径，如 `NSIS\makensis.exe`）。
    - 支持 `%变量%` 与 `${变量}` 形式的环境变量展开（例如 `%NSISDIR%\makensis.exe`）。
-   - 留空（默认）表示自动探测。
+   - **只有显式设置路径时才会执行项目内的编译器**。
+   - 留空（默认）表示自动探测：读取项目内 `NSIS\Include`（仅头文件）并查找全局安装的 makensis。
 2. **LSP 设置**（可选，优先级低于插件设置）：Winc 用户配置 `config.json` 或项目 `.winc/config.json` 中 `lsp.servers.winc-nsis-lsp`：
 
    ```json
@@ -184,11 +191,13 @@ Using NSIS include directory: D:\project\nsis_build\NSIS
 
    也可使用 `initializationOptions`；`makensis.path` / `makensis.dir` 均支持。注意项目的 `.winc/config.json` 修改后 Winc 会再次请求项目信任确认。
 
-3. **项目内自动探测**：从工作区根目录、打开文件所在目录逐级向上查找 `NSIS\makensis.exe`、`NSIS\Bin\makensis.exe`（如 `D:\project\nsis_build\NSIS\makensis.exe`）。
-4. **环境变量**：`NSIS_MAKENSIS`（可执行文件）、`NSISDIR` / `NSIS_DIR`（安装目录）。
-5. **常见安装位置与 PATH**：`%ProgramFiles(x86)%\NSIS`、`%ProgramFiles%\NSIS`、`%LOCALAPPDATA%\Programs\NSIS`，最后是 PATH 中的 `makensis`。
+3. **项目内头文件探测**：从工作区根目录、打开文件所在目录逐级向上查找真正的 NSIS 头文件目录（如 `NSIS\Include\MUI2.nsh`、`LogicLib.nsh`）；仅用于读取头文件，不执行其中的任何程序。找不到编译器时会继续搜索，不会在普通 C/C++ 项目的 `include`/`bin` 目录处停止。
+4. **环境变量**：`NSIS_MAKENSIS` / `MAKENSIS`（可执行文件）、`NSISDIR` / `NSIS_DIR`（安装目录）；这些由用户环境显式配置的路径可用于运行编译器。
+5. **常见安装位置与 PATH**：`%ProgramFiles(x86)%\NSIS`、`%ProgramFiles%\NSIS`、`%LOCALAPPDATA%\Programs\NSIS`，最后是 PATH 中的 `makensis`（项目目录内的路径会被跳过，除非在插件设置中显式指定）。Unix 上 `/usr/bin/makensis` 会推导出 `/usr/share/nsis` 头文件目录。
 
-NSIS 的 include 搜索目录由找到的 `makensis.exe` 推导（其上层包含 `Include` 的目录，或 `Bin` 的上一级）；`!include` 依次在当前文件目录、`!addincludedir`、`${NSISDIR}\Include` 等位置解析。
+保存时的诊断默认使用 `safe_ppo`（`makensis -SAFEPPO`），不会执行脚本里的 `!system` 等预处理命令；可在 Winc 的 LSP 设置中通过 `diagnostics.preprocess_mode` 改为 `ppo` 或 `none`。
+
+NSIS 的 include 搜索目录由找到的 `makensis.exe` 或项目内的 `NSIS\Include` 推导；`!include` 依次在当前文件目录、`!addincludedir`、`${NSISDIR}\Include` 等位置解析。
 
 ### 使用示例（`build.nsi`）
 
@@ -209,7 +218,7 @@ winc plugin check plugins/nsis
 # 0 个错误，0 个警告
 
 # 打包（仓库内置文件，不含三平台二进制；完整包由 Release workflow 生成）
-winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
+winc plugin pack plugins/nsis -o remloyal.nsis-0.1.1.zip
 
 # 语言服务器单元测试（Windows / Linux / macOS 均支持）
 cd lsp
@@ -229,7 +238,7 @@ Winc 的**声明式插件**可以通过 `contributes.languageServers` 接入原�
 
 Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${plugin:dir}` 启动插件目录内的程序，但它不提供定义/引用导航协议；它面向自定义命令、页面、装饰、补全和格式化，跳转只能通过自定义命令调用 `winc/openFile` 自行实现，无法接管原生 `F12` / `Ctrl+单击` / `Shift+F12`。同时 `languageServers[].command` 在两种插件类型下都只允许 PATH 中的程序名或绝对路径（明确禁止 `${plugin:dir}`，`winc plugin check` 会报错）。因此本插件采用「声明式插件 + 独立语言服务器 + 安装到 PATH」的组合；`install.ps1` / `install.sh` 与两个命令仅负责部署/检查语言服务器，不改变语言服务器协议接入方式。
 
-- v0.1.0 能力（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 260 passed。
+- 能力验证（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 262 passed。
 
 ## 已知限制
 

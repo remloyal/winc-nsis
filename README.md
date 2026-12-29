@@ -2,7 +2,7 @@
 
 [Winc](https://winc.si) 的 NSIS（Nullsoft Scriptable Install System）语言支持插件与语言服务器源码仓库。
 
-- Winc 插件目录：[`plugins/nsis/`](./plugins/nsis/)（插件标识 `remloyal.nsis`，版本 `0.1.0`）
+- Winc 插件目录：[`plugins/nsis/`](./plugins/nsis/)（插件标识 `remloyal.nsis`，版本 `0.1.1`）
 - 语言服务器源码：[`lsp/`](./lsp/)（`winc-nsis-lsp`，基于 [idleberg/nsis-lsp](https://github.com/idleberg/nsis-lsp) v0.5.11）
 
 ## 目录结构
@@ -28,9 +28,9 @@ winc-nsis/
 
 仓库本身不提交二进制。推送 `v*` 标签后 GitHub Actions 构建 Windows x64、Linux x64、macOS universal 的 `winc-nsis-lsp` 并发布 Release：
 
-- `winc-nsis-lsp-0.1.0-windows-x64.zip` + `.sha256`
-- `winc-nsis-lsp-0.1.0-linux-x64.zip` + `.sha256`
-- `winc-nsis-lsp-0.1.0-macos-universal.zip` + `.sha256`
+- `winc-nsis-lsp-0.1.1-windows-x64.zip` + `.sha256`
+- `winc-nsis-lsp-0.1.1-linux-x64.zip` + `.sha256`
+- `winc-nsis-lsp-0.1.1-macos-universal.zip` + `.sha256`
 - `winc-nsis.zip` + `.sha256`：包含完整插件目录，并把三平台二进制放进 `bin/{windows-x64,linux-x64,macos-universal}/`，可离线直接使用
 
 `install.ps1` / `install.sh` 会先检查插件内 `bin/<platform>/winc-nsis-lsp`，存在则直接使用；不存在则按 `plugin.json` 的版本从对应 Release 下载对应平台 zip 并校验 SHA-256 后安装到 PATH。
@@ -57,7 +57,7 @@ cargo build --release
 # 校验插件清单；本地打包（不含三平台二进制，Release workflow 会生成完整包）
 cd ..
 winc plugin check plugins/nsis
-winc plugin pack plugins/nsis -o remloyal.nsis-0.1.0.zip
+winc plugin pack plugins/nsis -o remloyal.nsis-0.1.1.zip
 ```
 
 三端二进制与完整 `winc-nsis.zip` 由 [`.github/workflows/release.yml`](./.github/workflows/release.yml) 在推送 `v*` 标签（或手动 workflow_dispatch）时构建和发布。

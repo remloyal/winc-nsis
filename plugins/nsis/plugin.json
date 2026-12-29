@@ -5,7 +5,7 @@
   "id": "remloyal.nsis",
   "name": "%plugin.name%",
   "description": "%plugin.description%",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "winc": ">=0.4.0",
   "license": "MIT OR Apache-2.0",
   "categories": [

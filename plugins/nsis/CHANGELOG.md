@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1 - 2026-12-30
+
+- 安全修复：保存时诊断默认使用 `makensis -SAFEPPO`（`safe_ppo`），不再以 `-PPO` 执行脚本中的 `!system` 等预处理命令。
+- 自动探测不再运行项目内的 `makensis`，只有用户在 `makensisPath` 或 LSP 设置中显式指定路径时才执行项目内编译器；项目内的 `NSIS\Include` 仍用于头文件解析。
+- 修复自动搜索在仅含 `Include` 或 C/C++ 项目 `include`/`bin` 目录提前停止的问题，现在会继续查找环境变量、常见安装位置与 PATH 中的已安装 NSIS。
+- 语言服务器兼容 Windows 与 Unix 路径分隔符，支持 Linux `makensis` 的 `/usr/share/nsis` 头文件布局。
+
 ## 0.1.0 - 2026-12-29
 
 - 首个公开版本，可通过 GitHub 仓库直接安装到 Winc。

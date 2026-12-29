@@ -60,7 +60,7 @@ pub struct MakensisOptions {
 }
 
 fn default_preprocess_mode() -> Option<String> {
-	Some("ppo".into())
+	Some("safe_ppo".into())
 }
 
 fn default_true() -> bool {
@@ -316,7 +316,10 @@ mod tests {
 
 		assert_eq!(options.formatter.print_width, 0);
 		assert!(options.formatter.trim_empty_lines);
-		assert_eq!(options.diagnostics.preprocess_mode.as_deref(), Some("ppo"));
+		assert_eq!(
+			options.diagnostics.preprocess_mode.as_deref(),
+			Some("safe_ppo")
+		);
 	}
 
 	#[test]

@@ -5,7 +5,8 @@
 ## 相对于上游的改动
 
 - **命令行参数**：`--stdio`（兼容）、`--makensis <path>`、`--nsis-dir <dir>`。空值/省略值均可，仍保留上游通过 LSP `initializationOptions` 与 `workspace/didChangeConfiguration` 配置 `makensis.path` 的方式。
-- **NSIS 环境解析**：`--makensis` 或 LSP 的 `makensis.path` 可以指向 `makensis.exe`，也可以指向 NSIS 安装目录；支持 `%VAR%` / `${VAR}` 环境变量展开和相对路径（相对 workspace 根目录及打开文件所在目录）。留空时依次查找：工作区及打开文件目录向上的 `NSIS\makensis.exe`、`NSIS\Bin\makensis.exe` 等项目内布局；`NSIS_MAKENSIS` / `NSISDIR` 环境变量；常见 Windows 安装目录；`PATH`。
+- **NSIS 环境解析**：`--makensis` 或 LSP 的 `makensis.path` 可以指向 `makensis.exe`，也可以指向 NSIS 安装目录；支持 `%VAR%` / `${VAR}` 环境变量展开和相对路径（相对 workspace 根目录及打开文件所在目录）。留空时不会自动运行项目内的编译器（项目内的 `NSIS`/`Include` 仅用于头文件解析，并会继续向下查找已安装的 NSIS）；编译器依次查找 `NSIS_MAKENSIS` / `NSISDIR` 等环境变量、常见安装目录与 `PATH`（跳过项目目录内的程序）。需要执行项目内 `makensis` 时必须显式设置路径。
+- **安全默认**：保存时诊断默认使用 `safe_ppo`（`makensis -SAFEPPO`），不执行脚本中的 `!system` 等预处理命令；仍可通过 LSP 设置 `diagnostics.preprocess_mode` 改为 `ppo` 或 `none`。
 - **递归解析 `!include`**：跟随 `!include` 读取未打开的头文件，支持 `${NSISDIR}`、`${__FILEDIR__}`、`${__FILE__}`、已扫描的 `!define` / `!undef`（含 `/ifndef` 标记）、`!addincludedir`、`/NONFATAL`、`/CHARSET=` 参数，以及 GBK 编码头文件。头文件作为合成文档进入符号索引，因此宏、`!define`、Function、Var 可以从 `.nsi` 跳转到 `NSIS\Include` / `NSIS\Contrib\Modern UI 2` 等未打开的文件，并支持跨这些文件的 Find References。
 - **include 跳转**：光标位于 `!include` 指令或路径（包括引号）内时，Go to Definition 直接打开被包含文件。
 - **扩展 LSP 能力**：新增 `textDocument/declaration`、`textDocument/typeDefinition`、`textDocument/implementation`（等价到 Go to Definition），`textDocument/inlayHint`（在 `!include` 行尾显示解析到的目标路径），以及 `textDocument/semanticTokens/full`（为 Function / Macro / Variable / Section / Label / Define 用户符号提供基础语义标记）。

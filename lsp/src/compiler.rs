@@ -30,6 +30,29 @@ pub fn find_makensis(custom_path: &str) -> Option<String> {
 	which("makensis")
 }
 
+/// 按 `PATH` 顺序返回所有找到的 `makensis`，供调用方排除项目内程序后再选择。
+pub fn find_makensis_candidates() -> Vec<String> {
+	let Some(path_var) = std::env::var("PATH").ok() else {
+		return Vec::new();
+	};
+	let sep = if cfg!(windows) { ';' } else { ':' };
+	let mut found = Vec::new();
+	for dir in path_var.split(sep) {
+		let candidate = Path::new(dir).join("makensis");
+		if candidate.is_file() {
+			found.push(candidate.to_string_lossy().into_owned());
+			continue;
+		}
+		if cfg!(windows) {
+			let with_exe = candidate.with_extension("exe");
+			if with_exe.is_file() {
+				found.push(with_exe.to_string_lossy().into_owned());
+			}
+		}
+	}
+	found
+}
+
 pub fn run_makensis(
 	makensis_path: &str,
 	file_path: &str,
