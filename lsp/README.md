@@ -19,7 +19,7 @@ cargo test
 cargo build --release
 ```
 
-生成 `target\release\winc-nsis-lsp.exe`，复制到 `..\bin\winc-nsis-lsp.exe`，或运行 `..\install.ps1` 复制到 PATH 目录。
+生成 `target\release\winc-nsis-lsp.exe`，复制到 `..\plugins\nsis\bin\winc-nsis-lsp.exe`，或运行 `..\plugins\nsis\install.ps1` 复制到 PATH 目录。
 
 ## 配置
 
