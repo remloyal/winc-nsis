@@ -2,7 +2,7 @@
 
 [Winc](https://winc.si) 的 NSIS（Nullsoft Scriptable Install System）语言支持插件：语法高亮、注释、编辑器默认值，以及带**跨文件引用跳转**的 NSIS 语言服务器。
 
-插件标识：`nsis`，版本：`1.2.0`，要求 Winc `>= 0.4.0`。
+插件标识：`nsis`，版本：`0.1.0`，要求 Winc `>= 0.4.0`。
 
 仓库：<https://github.com/remloyal/winc-nsis>
 
@@ -41,7 +41,7 @@
   - 注释配置：行注释 `;` 与 `#`，块注释 `/* */`
 - **NSIS Language File**（`.nlf`）：独立语言定义，高亮行首 `#` 注释、`$(...)`、`$_CLICK`、`%s`、`&Next`、转义序列与数字。`.nlf` 仅高亮，不启用语言服务器。
 
-## LSP 能力说明（v1.2.0 当前）
+## LSP 能力说明（v0.1.0 当前）
 
 | 功能 | 状态 | 说明 |
 | --- | --- | --- |
@@ -75,10 +75,14 @@ winc-nsis/                   # GitHub 仓库根目录，同时就是 Winc 插件
 ├── bin/
 │   └── winc-nsis-lsp.exe    # 随附的语言服务器（Windows x64）
 ├── install.ps1              # 将 winc-nsis-lsp.exe 安装到 PATH 目录
+├── locales/
+│   ├── en-US.json           # 英文界面文案
+│   └── zh-CN.json           # 中文界面文案
 ├── lsp/                     # 语言服务器源码（nsis-lsp-winc，基于 idleberg/nsis-lsp）
 │   ├── Cargo.toml
 │   ├── src/
 │   └── ...
+├── CHANGELOG.md             # 版本更新记录
 ├── LICENSE-NSIS-LSP-MIT     # nsis-lsp 上游 MIT 许可
 ├── LICENSE-NSIS-LSP-APACHE  # nsis-lsp 上游 Apache-2.0 许可
 ├── LICENSE-THIRD-PARTY-NOTICES.md
@@ -110,10 +114,10 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1
 2. **通过 ZIP / 本地目录安装**：在仓库根目录打包：
 
    ```powershell
-   winc plugin pack . -o nsis-1.2.0.zip
+   winc plugin pack . -o nsis-0.1.0.zip
    ```
 
-   然后打开 Winc → **设置 → 插件 → 添加插件**，选择 **选择 ZIP 压缩包** 选中 `nsis-1.2.0.zip`，或选择 **选择插件所在目录** 选中仓库根目录。
+   然后打开 Winc → **设置 → 插件 → 添加插件**，选择 **选择 ZIP 压缩包** 选中 `nsis-0.1.0.zip`，或选择 **选择插件所在目录** 选中仓库根目录。
 3. Winc 首次会要求批准插件运行 `winc-nsis-lsp`（语言服务器）以及插件命令所用的 `powershell` / 插件内 `bin\winc-nsis-lsp.exe`（`process` 权限），确认启用插件。
 4. 如果还没有把 `winc-nsis-lsp.exe` 放到 PATH，可运行命令 **NSIS: 将语言服务器安装到 PATH**，然后重启 Winc 并确认进程权限。
 
@@ -185,7 +189,7 @@ winc plugin check .
 # 0 个错误，0 个警告
 
 # 打包
-winc plugin pack . -o nsis-1.2.0.zip
+winc plugin pack . -o nsis-0.1.0.zip
 
 # 语言服务器单元测试
 cd lsp
@@ -205,7 +209,7 @@ Winc 的**声明式插件**可以通过 `contributes.languageServers` 接入原�
 
 Winc 0.4.0 的**代码插件**（`type: "code"`）的 `main` 进程可以用 `${plugin:dir}` 启动插件目录内的程序，但它不提供定义/引用导航协议；它面向自定义命令、页面、装饰、补全和格式化，跳转只能通过自定义命令调用 `winc/openFile` 自行实现，无法接管原生 `F12` / `Ctrl+单击` / `Shift+F12`。同时 `languageServers[].command` 在两种插件类型下都只允许 PATH 中的程序名或绝对路径（明确禁止 `${plugin:dir}`，`winc plugin check` 会报错）。因此本插件采用「声明式插件 + 随附语言服务器 + 安装到 PATH」的组合；`install.ps1` 与两个命令仅负责部署/检查语言服务器，不改变语言服务器协议接入方式。
 
-- v1.2.0 新能力（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 259 passed。
+- v0.1.0 能力（Node LSP 探针，真实 `build.nsi`）：初始化声明 `declarationProvider`、`typeDefinitionProvider`、`implementationProvider`、`inlayHintProvider`、`semanticTokensProvider`（legend: function/macro/variable/namespace）；`MUI_PAGE_WELCOME` 与 `!include "MUI2.nsh"` 的 definition/declaration/typeDefinition/implementation 均返回正确文件；`textDocument/inlayHint` 返回 10 个 include 目标提示（如 `→ NSIS\Include\MUI2.nsh`）；`semanticTokens/full` 返回 1380 个整数（276 个 token）。`cargo test` 259 passed。
 
 ## 已知限制
 

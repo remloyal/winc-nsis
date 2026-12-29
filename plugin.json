@@ -3,9 +3,9 @@
   "manifestVersion": 1,
   "type": "declarative",
   "id": "nsis",
-  "name": "NSIS",
-  "description": "NSIS script and language file support for Winc: syntax highlighting, comments, editor defaults, and a language server with cross-file go-to-definition, declaration, implementation, find-references, semantic tokens and inlay hints for .nsi, .nsh, .bnsi, .bnsh and .nlf files.",
-  "version": "1.2.0",
+  "name": "%plugin.name%",
+  "description": "%plugin.description%",
+  "version": "0.1.0",
   "winc": ">=0.4.0",
   "license": "MIT",
   "categories": [
@@ -29,7 +29,7 @@
     {
       "program": "winc-nsis-lsp",
       "install": "install-lsp",
-      "message": "未找到 winc-nsis-lsp。请在 Winc 中运行命令「NSIS: 将语言服务器安装到 PATH」（或在插件目录运行 install.ps1，或把 bin\\winc-nsis-lsp.exe 复制到 PATH 目录），然后重新启动 Winc。"
+      "message": "%requires.lsp.message%"
     }
   ],
   "contributes": {
@@ -37,10 +37,10 @@
       {
         "key": "makensisPath",
         "type": "string",
-        "title": "NSIS 路径（makensis.exe）",
-        "description": "makensis.exe 的路径或 NSIS 安装目录。可填绝对路径，或相对工作区/打开文件目录的路径（例如 NSIS\\makensis.exe）；支持 %变量% 与 ${变量} 环境变量展开。留空时自动查找项目内 NSIS\\makensis.exe、NSIS\\Bin\\makensis.exe，再查找 NSISDIR/NSIS_MAKENSIS 环境变量、常见安装目录和 PATH。",
+        "title": "%setting.makensisPath.title%",
+        "description": "%setting.makensisPath.description%",
         "default": "",
-        "placeholder": "例如 NSIS\\makensis.exe",
+        "placeholder": "%setting.makensisPath.placeholder%",
         "page": "languageServers"
       }
     ],
@@ -134,7 +134,7 @@
     "commands": [
       {
         "id": "install-lsp",
-        "title": "NSIS: 将语言服务器安装到 PATH",
+        "title": "%command.install-lsp.title%",
         "command": {
           "windows": "powershell"
         },
@@ -150,11 +150,11 @@
         "platforms": [
           "windows"
         ],
-        "confirm": "将把 winc-nsis-lsp.exe 复制到用户 PATH 目录，之后重新启动 Winc 以启用语言服务器。继续？"
+        "confirm": "%command.install-lsp.confirm%"
       },
       {
         "id": "server-version",
-        "title": "NSIS: 显示语言服务器版本",
+        "title": "%command.server-version.title%",
         "command": {
           "windows": "${plugin:dir}/bin/winc-nsis-lsp.exe"
         },
