@@ -657,7 +657,8 @@ mod tests {
 	}
 
 	fn uri(path: &Path) -> Uri {
-		path_to_uri(path).unwrap()
+		let canonical = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+		path_to_uri(&canonical).unwrap()
 	}
 
 	#[test]
@@ -686,28 +687,25 @@ mod tests {
 			std::slice::from_ref(&root),
 		);
 
-		let build_key = build_uri(&build);
+		let build_key = uri(&build);
 		let build_uris = &closure.edges[build_key.as_str()];
-		let a_uri = path_to_uri(&nsis.join("Include").join("A.nsh")).unwrap();
-		let welcome_uri = path_to_uri(
-			&nsis
-				.join("Contrib")
-				.join("Modern UI 2")
-				.join("Pages")
-				.join("Welcome.nsh"),
-		)
-		.unwrap();
+		let a_uri = uri(&nsis.join("Include").join("A.nsh"));
+		let welcome_uri = uri(&nsis
+			.join("Contrib")
+			.join("Modern UI 2")
+			.join("Pages")
+			.join("Welcome.nsh"));
 		assert_eq!(build_uris.len(), 2);
 		assert!(build_uris.contains(&a_uri.as_str().to_string()));
 		assert!(build_uris.contains(&welcome_uri.as_str().to_string()));
 
 		let a_key = a_uri.as_str().to_string();
-		let b_uri = path_to_uri(&nsis.join("Include").join("sub").join("B.nsh")).unwrap();
+		let b_uri = uri(&nsis.join("Include").join("sub").join("B.nsh"));
 		let a_edges = closure.edges.get(&a_key).expect("A.nsh was scanned");
 		assert_eq!(a_edges, &vec![b_uri.as_str().to_string()]);
 		assert!(closure.docs.contains_key(&a_key));
 		assert!(closure.docs.contains_key(welcome_uri.as_str()));
-		let links = &closure.links[build_uri(&build).as_str()];
+		let links = &closure.links[build_key.as_str()];
 		assert_eq!(links.len(), 2);
 		assert_eq!(links[0].range.start, Position::new(1, 0));
 
@@ -715,7 +713,7 @@ mod tests {
 	}
 
 	fn build_uri(path: &Path) -> Uri {
-		path_to_uri(path).unwrap()
+		uri(path)
 	}
 
 	#[test]
@@ -733,10 +731,7 @@ mod tests {
 		);
 		let links = &closure.links[build_uri(&build).as_str()];
 		assert_eq!(links.len(), 1);
-		assert_eq!(
-			links[0].target,
-			path_to_uri(&nsis.join("Include").join("Real.nsh")).unwrap()
-		);
+		assert_eq!(links[0].target, uri(&nsis.join("Include").join("Real.nsh")));
 		let _ = fs::remove_dir_all(&root);
 	}
 
@@ -772,7 +767,7 @@ mod tests {
 			Some(&nsis),
 			std::slice::from_ref(&root),
 		);
-		let header_uri = path_to_uri(&header).unwrap();
+		let header_uri = uri(&header);
 		let content = &closure.docs[header_uri.as_str()];
 		assert!(content.contains("中文注释"));
 		assert!(content.contains("!define ZH 1"));
@@ -808,7 +803,7 @@ mod tests {
 		);
 		let links = &closure.links[build_uri(&build).as_str()];
 		assert_eq!(links.len(), 1);
-		assert_eq!(links[0].target, path_to_uri(&extra.join("Extra.nsh")).unwrap());
+		assert_eq!(links[0].target, uri(&extra.join("Extra.nsh")));
 		let _ = fs::remove_dir_all(&root);
 	}
 }

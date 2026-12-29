@@ -108,7 +108,8 @@ mod tests {
 		assert_eq!(hints[0].position.line, 0);
 		match &hints[0].label {
 			InlayHintLabel::String(label) => {
-				assert!(label.contains("NSIS\\Include\\Header.nsh"), "{label}");
+				let normalized = label.replace('\\', "/");
+				assert!(normalized.contains("NSIS/Include/Header.nsh"), "{label}");
 			}
 			other => panic!("unexpected label: {other:?}"),
 		}

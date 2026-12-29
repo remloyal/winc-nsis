@@ -834,7 +834,8 @@ mod tests {
 		)
 		.unwrap();
 		let main_uri = crate::paths::path_to_uri(&main).unwrap();
-		let header_uri = crate::paths::path_to_uri(&header).unwrap();
+		let canonical_header = std::fs::canonicalize(&header).unwrap_or(header.clone());
+		let header_uri = crate::paths::path_to_uri(&canonical_header).unwrap();
 		let text = std::fs::read_to_string(&main).unwrap();
 
 		let mut workspace = Workspace::new();
